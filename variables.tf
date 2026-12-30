@@ -8,6 +8,11 @@ variable "resource_group_name" {
   description = "The resource group for the action group and the alert rules, typically the cluster's resource group."
 }
 
+variable "location" {
+  type        = string
+  description = "The Azure region of the AKS cluster. Used for the log search alert rules and their managed identity."
+}
+
 variable "action_group_name" {
   type        = string
   default     = null
@@ -41,6 +46,23 @@ variable "maintenance_tag" {
   type        = string
   default     = "vega-maintenance"
   description = "The webhook tag value that All Quiet routing matches to send failed AKS maintenance operations to the maintenance team. Must stay in sync with the routing rules in the allquiet-terraform repository."
+}
+
+variable "node_image_max_age_days" {
+  type        = number
+  default     = 35
+  description = "Age in days of a node pool's node image after which the `maintenance-overdue` alert fires. AKS releases Linux images weekly and takes up to two weeks to roll them out to all regions, so values below 28 are likely to cause false alerts."
+
+  validation {
+    condition     = var.node_image_max_age_days >= 1 && floor(var.node_image_max_age_days) == var.node_image_max_age_days
+    error_message = "node_image_max_age_days must be a positive whole number."
+  }
+}
+
+variable "maintenance_reader_scope" {
+  type        = string
+  default     = null
+  description = "Scope on which the managed identity of the log search alerts gets the `Reader` role. Defaults to the subscription of the cluster, as documented by Microsoft for AKS maintenance events."
 }
 
 variable "extra_alerts" {

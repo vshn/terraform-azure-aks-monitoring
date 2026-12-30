@@ -18,8 +18,8 @@ module "monitoring" {
 
   activity_log_alerts = merge({
     "managedcluster-write-failed" = {
-      # e.g. a failed patch-channel auto-upgrade
-      description    = "AKS cluster operation failed (e.g. auto-upgrade of the patch channel)"
+      # Matches every cluster write, not only maintenance
+      description    = "AKS cluster write operation failed (Kubernetes auto-upgrade or any other cluster change, e.g. by Terraform)"
       scopes         = [var.cluster_resource_id]
       category       = "Administrative"
       operation_name = "Microsoft.ContainerService/managedClusters/write"
@@ -28,9 +28,10 @@ module "monitoring" {
         tags = local.maintenance_tags
       }
     }
-    # Separate operation - not matched by the rule above
+    # Separate operation - not matched by the rule above. Operations started by
+    # AKS itself (initiator Microsoft.ContainerService) show up here as well.
     "agentpools-write-failed" = {
-      description    = "AKS node pool write operation failed (e.g. pool scale or pool update)"
+      description    = "AKS node pool write operation failed (automatic upgrade by AKS, or a pool scale or update)"
       scopes         = [var.cluster_resource_id]
       category       = "Administrative"
       operation_name = "Microsoft.ContainerService/managedClusters/agentPools/write"
@@ -39,9 +40,9 @@ module "monitoring" {
         tags = local.maintenance_tags
       }
     }
-    # Node image updates are an action, not a write
+    # Explicitly requested node image updates are an action, not a write
     "agentpools-upgrade-node-image-failed" = {
-      description    = "AKS node pool node image update failed (e.g. weekly node image auto-update, PDB-blocked drain)"
+      description    = "AKS node pool node image update failed (e.g. PDB-blocked drain)"
       scopes         = [var.cluster_resource_id]
       category       = "Administrative"
       operation_name = "Microsoft.ContainerService/managedClusters/agentPools/upgradeNodeImageVersion/action"

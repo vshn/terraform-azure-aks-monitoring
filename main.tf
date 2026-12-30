@@ -65,16 +65,23 @@ module "monitoring" {
 
   alerts = merge({
     # Unknown (nodes that stopped reporting) is deliberately excluded to
-    # reduce drain noise - dead nodes are not covered
+    # reduce drain noise - dead nodes are not covered. Azure does not record
+    # zero-valued dimension combinations, so the status=false series only
+    # exists while a node is actually NotReady and a windowed average cannot
+    # dilute it (an average-based rule fires within minutes regardless of
+    # window size - verified twice on vega-aks-test01). Total aggregation
+    # counts the recorded samples instead: threshold 30 means roughly 30
+    # minutes NotReady within the last hour, which routine node image update
+    # cycles do not reach.
     "nodes-not-ready" = {
-      description      = "Node condition Ready is False for most of the window (drain/upgrade churn excluded)"
+      description      = "Node has condition Ready=false for roughly half an hour within the last hour (routine node image update cycles stay below it)"
       scopes           = [var.cluster_resource_id]
       metric_namespace = local.aks_metric_namespace
       metric_name      = "kube_node_status_condition"
-      aggregation      = "Average"
+      aggregation      = "Total"
       operator         = "GreaterThan"
-      threshold        = 0.9
-      window_size      = "PT15M"
+      threshold        = 30
+      window_size      = "PT1H"
       severity         = 1
       dimensions = [
         {
@@ -85,7 +92,7 @@ module "monitoring" {
         {
           name     = "status"
           operator = "Exclude"
-          values   = ["True", "Unknown"]
+          values   = ["true", "unknown"]
         },
         {
           name     = "node"

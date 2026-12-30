@@ -30,13 +30,13 @@ module "monitoring" {
 | `agentpools-write-failed` | Activity log, failed `Microsoft.ContainerService/managedClusters/agentPools/write` (pool scale/update operations) | same as above | — | yes |
 | `agentpools-upgrade-node-image-failed` | Activity log, failed `Microsoft.ContainerService/managedClusters/agentPools/upgradeNodeImageVersion/action` (node image update - manual and weekly auto-update) | same as above | — | yes |
 | `cluster-resource-health` | Activity log, ResourceHealth `Degraded`/`Unavailable` | fallback → general team | — | yes |
-| `nodes-not-ready` | Metric `kube_node_status_condition`, Ready=False sustained, split by node | fallback → general team | Warning | yes |
+| `nodes-not-ready` | Metric `kube_node_status_condition`, Ready=false for ~30 min within the last hour (Total aggregation, 1-hour window) | fallback → general team | Warning | yes |
 | `node-disk-usage` | Metric `node_disk_usage_percentage` > 85% | fallback → general team | Minor | no |
 | `node-memory-pressure` | Metric `node_memory_working_set_percentage` > 90% | fallback → general team | Minor | no |
 
 Notes:
 
-- **Missing/dead nodes**: `nodes-not-ready` deliberately excludes status `Unknown` (nodes that stopped reporting) to reduce cordon/drain noise during upgrades. Dead nodes are not covered by this alert. The dimension names/values (`status` vs `status2`, casing) are not well documented by Azure - verify in the portal's metrics explorer before relying on it.
+- **Missing/dead nodes**: `nodes-not-ready` measures `kube_node_status_condition` with `condition = Ready`, excluding the `status` values `true` and `unknown` (lowercase - that is how the metric adapter stores them). Nodes that stopped reporting (`unknown`) are not covered - the exclusion deliberately trades dead-node coverage for less upgrade churn noise. **Important metric semantics**: Azure does not record zero-valued dimension combinations, so the `status = false` series only exists while a node is actually NotReady. Windowed averages are therefore computed over the recorded samples only and stay at ~1 no matter how large the window is - an average-based rule fires within minutes of any reimage cycle (verified twice on vega-aks-test01, with 15-minute and 1-hour windows). The preset uses Total aggregation instead, which counts the recorded samples: threshold 30 means roughly 30 minutes of NotReady within the rolling hour before it fires, which routine node image update cycles (drain + reimage + boot, empirically well under 30 minutes) do not reach. Calibrate the threshold against real maintenance cycles before rolling out to other clusters.
 - **No auto-resolve for activity log alerts**: failed-operation incidents stay open until closed by hand in All Quiet.
 - The maintenance window routing (maintenance team on Tuesdays 23:00-03:00 Europe/Zurich) and the `vega-maintenance` tag matching live in the allquiet-terraform repository; the `maintenance_window` of the cluster (see vshn/terraform-azure-aks) must stay in sync with it.
 - Disks/memory pressure are never paged, even with `oncall = true`.

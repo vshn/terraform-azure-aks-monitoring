@@ -27,7 +27,8 @@ module "monitoring" {
 | Alert | Type | All Quiet routing | Severity | Pages oncall (when `oncall = true`) |
 |-------|------|-------------------|----------|------------------------------------|
 | `managedcluster-write-failed` | Activity log, failed `Microsoft.ContainerService/managedClusters/write` | `vega-maintenance` tag → maintenance team (in maintenance window), general team otherwise | — | yes |
-| `agentpools-write-failed` | Activity log, failed `Microsoft.ContainerService/managedClusters/agentpools/write` (node image updates etc.) | same as above | — | yes |
+| `agentpools-write-failed` | Activity log, failed `Microsoft.ContainerService/managedClusters/agentPools/write` (pool scale/update operations) | same as above | — | yes |
+| `agentpools-upgrade-node-image-failed` | Activity log, failed `Microsoft.ContainerService/managedClusters/agentPools/upgradeNodeImageVersion/action` (node image update - manual and weekly auto-update) | same as above | — | yes |
 | `cluster-resource-health` | Activity log, ResourceHealth `Degraded`/`Unavailable` | fallback → general team | — | yes |
 | `nodes-not-ready` | Metric `kube_node_status_condition`, Ready=False sustained, split by node | fallback → general team | Warning | yes |
 | `node-disk-usage` | Metric `node_disk_usage_percentage` > 85% | fallback → general team | Minor | no |

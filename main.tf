@@ -30,10 +30,21 @@ module "monitoring" {
     }
     # Separate operation - not matched by the rule above
     "agentpools-write-failed" = {
-      description    = "AKS node pool operation failed (e.g. node image update, pool upgrade)"
+      description    = "AKS node pool write operation failed (e.g. pool scale or pool update)"
       scopes         = [var.cluster_resource_id]
       category       = "Administrative"
-      operation_name = "Microsoft.ContainerService/managedClusters/agentpools/write"
+      operation_name = "Microsoft.ContainerService/managedClusters/agentPools/write"
+      statuses       = ["Failed"]
+      webhook_properties = {
+        tags = local.maintenance_tags
+      }
+    }
+    # Node image updates are an action, not a write
+    "agentpools-upgrade-node-image-failed" = {
+      description    = "AKS node pool node image update failed (e.g. weekly node image auto-update, PDB-blocked drain)"
+      scopes         = [var.cluster_resource_id]
+      category       = "Administrative"
+      operation_name = "Microsoft.ContainerService/managedClusters/agentPools/upgradeNodeImageVersion/action"
       statuses       = ["Failed"]
       webhook_properties = {
         tags = local.maintenance_tags

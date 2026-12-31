@@ -8,7 +8,7 @@ Wraps [`vshn/terraform-azure-monitor`](https://github.com/vshn/terraform-azure-m
 
 ```hcl
 module "monitoring" {
-  source = "git::https://github.com/vshn/terraform-azure-aks-monitoring.git?ref=v1.0.0"
+  source = "git::https://github.com/vshn/terraform-azure-aks-monitoring.git?ref=v0.1.0"
 
   cluster_resource_id = module.cluster.resource_id
   resource_group_name = azurerm_resource_group.rg_cluster.name

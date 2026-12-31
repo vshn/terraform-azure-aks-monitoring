@@ -32,8 +32,7 @@ locals {
 }
 
 module "monitoring" {
-  # TODO: bump to the released tag (v1.1.0) once vshn/terraform-azure-monitor#6 is merged
-  source = "git::https://github.com/vshn/terraform-azure-monitor.git?ref=ACK-368/maintenance-monitoring"
+  source = "git::https://github.com/vshn/terraform-azure-monitor.git?ref=v1.1.0"
 
   resource_group_name     = var.resource_group_name
   action_group_name       = coalesce(var.action_group_name, "${local.cluster_name}-alerts")
